@@ -18,6 +18,14 @@ class Reading:
     distance: float
     sigma: float
 
+    def validate(self):
+        if not all(map(isfinite, (*self.triple(), self.sigma))) or not (
+            max(abs(self.x), abs(self.y)) <= 1e9
+            and 0 <= self.distance <= 1e6
+            and 1e-6 <= self.sigma <= 1e6
+        ):
+            raise ValueError("invalid or out-of-bounds reading")
+
     def residual(self, at):
         return hypot(at[0] - self.x, at[1] - self.y) - self.distance
 
@@ -108,12 +116,7 @@ def fit(rows: Iterable[Reading]) -> Estimate:
     if len({r.name for r in readings}) < len(readings):
         raise ValueError("repeated beacon")
     for r in readings:
-        if not all(map(isfinite, (*r.triple(), r.sigma))) or not (
-            max(abs(r.x), abs(r.y)) <= 1e9
-            and 0 <= r.distance <= 1e6
-            and 1e-6 <= r.sigma <= 1e6
-        ):
-            raise ValueError("invalid or out-of-bounds reading")
+        r.validate()
 
     baseline, _ = locate(r.triple() for r in readings)
     # The loss is non-convex. Triples offer inexpensive seeds even if one
